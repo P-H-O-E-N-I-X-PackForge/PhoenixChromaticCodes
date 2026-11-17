@@ -13,7 +13,12 @@ public class LetterSpacingEffect implements IChromaticEffect {
 
     @Override
     public int getRenderColor(int originalColor, float x, float y) {
-        return 0xFFFFFF; // Defaults to white; overridden if combined with standard text styling
+        return 0xFFFFFF;   // unused: isPassthrough() leaves color to the style (or a layered effect) instead
+    }
+
+    @Override
+    public boolean isPassthrough() {
+        return true;
     }
 
     @Override

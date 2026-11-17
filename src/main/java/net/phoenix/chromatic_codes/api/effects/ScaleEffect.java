@@ -12,8 +12,12 @@ public class ScaleEffect implements IChromaticEffect {
 
     @Override
     public int getRenderColor(int original, float x, float y) {
-        // Return white (0xFFFFFF) so vanilla passes a valid color to BakedGlyph
-        return 0xFFFFFF;
+        return 0xFFFFFF;   // unused: isPassthrough() leaves color to the style (or a layered effect) instead
+    }
+
+    @Override
+    public boolean isPassthrough() {
+        return true;
     }
 
     @Override

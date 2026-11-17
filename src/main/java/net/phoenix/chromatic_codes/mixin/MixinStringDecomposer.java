@@ -8,6 +8,7 @@ import net.minecraft.util.FormattedCharSink;
 import net.minecraft.util.StringDecomposer;
 import net.phoenix.chromatic_codes.ChromaticAPI;
 import net.phoenix.chromatic_codes.api.ChromaticColors;
+import net.phoenix.chromatic_codes.api.IChromaticEffect;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -63,8 +64,7 @@ public class MixinStringDecomposer {
 
                         ResourceLocation namedFont = ChromaticAPI.getFontForNamedCode(name);
                         if (namedFont != null) {
-                            style = style.withFont(ChromaticAPI.mergeFont(style.getFont(), namedFont))
-                                    .withColor((TextColor) null);
+                            style = phoenix$applyEffectFont(style, namedFont);
                             j = closeIdx;
                             continue;
                         }
@@ -79,8 +79,7 @@ public class MixinStringDecomposer {
 
                         ResourceLocation inlineFont = ChromaticAPI.getFontForInlineCode(name);
                         if (inlineFont != null) {
-                            style = style.withFont(ChromaticAPI.mergeFont(style.getFont(), inlineFont))
-                                    .withColor((TextColor) null);
+                            style = phoenix$applyEffectFont(style, inlineFont);
                             j = closeIdx;
                             continue;
                         }
@@ -90,8 +89,7 @@ public class MixinStringDecomposer {
                 // 3. Check for Dynamic Font Effects (Wave, Shake, etc.)
                 ResourceLocation effectFont = ChromaticAPI.getFontForCode(c1);
                 if (effectFont != null) {
-                    style = style.withFont(ChromaticAPI.mergeFont(style.getFont(), effectFont))
-                            .withColor((TextColor) null);
+                    style = phoenix$applyEffectFont(style, effectFont);
                     j++;
                     continue;
                 }
@@ -156,5 +154,20 @@ public class MixinStringDecomposer {
     private static boolean phoenix$feedChar(Style style, FormattedCharSink sink, int position, char character) {
         return Character.isSurrogate(character) ? sink.accept(position, style, 65533) :
                 sink.accept(position, style, character);
+    }
+
+    /**
+     * Applies an effect/named/inline font code: merges it onto the current font, and clears the style's color -
+     * unless the code being applied is a passthrough transform (scale/spacing/slant/shear/compress), which has no
+     * color of its own and should leave whatever color (vanilla or ours) was already active alone.
+     */
+    @Unique
+    private static Style phoenix$applyEffectFont(Style style, ResourceLocation incomingFont) {
+        ResourceLocation merged = ChromaticAPI.mergeFont(style.getFont(), incomingFont);
+        IChromaticEffect incomingEffect = ChromaticAPI.getByFont(incomingFont);
+        if (incomingEffect != null && incomingEffect.isPassthrough()) {
+            return style.withFont(merged);
+        }
+        return style.withFont(merged).withColor((TextColor) null);
     }
 }
